@@ -1,0 +1,26 @@
+# ── Real Amazon / client data ──────────────────────────────────
+# Never commit actual report files. Add only synthetic samples.
+*.csv
+*.xlsx
+*.xls
+*.json
+*.txt
+
+# Allow documentation and intentional sample placeholders
+!samples/
+!samples/README.md
+!samples/*.sample.csv
+!samples/*.sample.json
+!samples/*.sample.txt
+
+# Local exports
+exports/
+processed-data/
+reports/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

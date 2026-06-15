@@ -1,0 +1,1883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Amazon PPC Audit Dashboard — Zevis</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ============================================================
+   ZEVIS DESIGN TOKENS
+============================================================ */
+:root{
+  --bg:#F9FAFB;
+  --card:#FFFFFF;
+  --border:#c8dceb;
+  --text-primary:#2c3e50;
+  --text-secondary:#6496b4;
+  --blue:#A7C7E7;
+  --green:#BEE3DB;
+  --purple:#D7C6F2;
+  --pink:#F7D6E0;
+  --yellow:#FFF3B0;
+  --brand-blue:#6496b4;
+  --brand-pink:#ff6b9d;
+  --brand-highlight:#acd8e6;
+  --shadow:0 2px 12px rgba(200,200,200,0.35);
+  --radius:16px;
+  --sidebar-w:220px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text-primary);
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  font-size:14px;
+  min-height:100vh;
+  display:flex;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+#sidebar{
+  width:var(--sidebar-w);
+  min-width:var(--sidebar-w);
+  background:var(--card);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  position:sticky;
+  top:0;
+  overflow-y:auto;
+  z-index:100;
+}
+.sidebar-logo{
+  padding:20px 16px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.logo-mark{
+  width:32px;height:32px;
+  background:var(--brand-highlight);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.logo-mark svg{width:20px;height:20px}
+.logo-text{font-size:16px;font-weight:800;color:var(--brand-blue);letter-spacing:.5px}
+.logo-sub{font-size:10px;color:var(--text-secondary);margin-top:1px}
+nav{flex:1;padding:10px 0}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 16px;
+  cursor:pointer;
+  color:var(--text-secondary);
+  font-weight:600;
+  font-size:13px;
+  border-left:3px solid transparent;
+  transition:all .15s;
+  user-select:none;
+}
+.nav-item:hover{background:#f0f7ff;color:var(--brand-blue)}
+.nav-item.active{
+  background:#f0f7ff;
+  color:var(--brand-blue);
+  border-left-color:var(--brand-blue);
+}
+.nav-item .nav-icon{font-size:15px;width:18px;text-align:center}
+.nav-section{
+  padding:12px 16px 4px;
+  font-size:10px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--border);
+}
+.sidebar-footer{
+  padding:12px 16px;
+  border-top:1px solid var(--border);
+  font-size:11px;
+  color:var(--text-secondary);
+}
+.local-badge{
+  background:#f0f7ff;
+  color:var(--brand-blue);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:4px 10px;
+  font-size:10px;
+  font-weight:800;
+  display:inline-block;
+  margin-top:4px;
+}
+
+/* ============================================================
+   MAIN CONTENT
+============================================================ */
+#main{
+  flex:1;
+  overflow:auto;
+  min-width:0;
+}
+.page-header{
+  padding:24px 28px 20px;
+  border-bottom:1px solid var(--border);
+  background:var(--card);
+  position:sticky;
+  top:0;
+  z-index:50;
+}
+.page-title{font-size:1.4rem;font-weight:800;color:var(--text-primary)}
+.page-sub{color:var(--text-secondary);font-size:13px;margin-top:3px}
+.page-actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.content{padding:24px 28px}
+
+/* ============================================================
+   FILTER BAR
+============================================================ */
+.filterbar{
+  background:rgba(249,250,251,.95);
+  border-bottom:1px solid var(--border);
+  padding:10px 28px;
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  align-items:center;
+  backdrop-filter:blur(8px);
+  position:sticky;
+  top:101px;
+  z-index:40;
+}
+.filterbar input,.filterbar select{
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:6px 10px;
+  font-family:inherit;
+  font-size:13px;
+  color:var(--text-primary);
+  background:#fff;
+  outline:none;
+}
+.filterbar input:focus,.filterbar select:focus{border-color:var(--brand-blue)}
+.filterbar input{min-width:220px}
+
+/* ============================================================
+   VIEWS
+============================================================ */
+.view{display:none}
+.view.active{display:block}
+
+/* ============================================================
+   CARDS & GRIDS
+============================================================ */
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:20px 24px;
+}
+.card h3{
+  font-size:1rem;
+  font-weight:800;
+  color:var(--text-primary);
+  margin-bottom:14px;
+}
+.card-title-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:14px;
+}
+.card-title-row h3{margin-bottom:0}
+
+/* ============================================================
+   KPI CARDS
+============================================================ */
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:14px;
+  margin-bottom:20px;
+}
+.kpi{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:16px 20px;
+  border-top:4px solid var(--blue);
+}
+.kpi:nth-child(2){border-top-color:var(--green)}
+.kpi:nth-child(3){border-top-color:var(--purple)}
+.kpi:nth-child(4){border-top-color:var(--pink)}
+.kpi:nth-child(5){border-top-color:var(--yellow)}
+.kpi:nth-child(6){border-top-color:var(--blue)}
+.kpi:nth-child(7){border-top-color:var(--green)}
+.kpi:nth-child(8){border-top-color:var(--purple)}
+.kpi-label{
+  font-size:11px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:var(--text-secondary);
+}
+.kpi-value{
+  font-size:1.7rem;
+  font-weight:800;
+  margin-top:6px;
+  color:var(--text-primary);
+  line-height:1.1;
+}
+.kpi-delta{font-size:12px;margin-top:4px;color:var(--text-secondary)}
+.kpi.status-good{background:#f0fdf4;border-color:#bbf7d0}
+.kpi.status-watch{background:#fefce8;border-color:#fde68a}
+.kpi.status-high{background:#fff1f2;border-color:#fecdd3}
+
+/* ============================================================
+   BUTTONS
+============================================================ */
+button{font-family:inherit;cursor:pointer;font-size:13px}
+.btn{
+  background:var(--brand-blue);
+  color:#fff;
+  border:none;
+  border-radius:10px;
+  padding:8px 18px;
+  font-weight:600;
+  transition:opacity .15s;
+}
+.btn:hover{opacity:.88}
+.btn-ghost{
+  background:#f0f7ff;
+  color:var(--brand-blue);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px 18px;
+  font-weight:600;
+}
+.btn-ghost:hover{background:#e0f0ff}
+.btn-danger{
+  background:#fff1f2;
+  color:#b91c1c;
+  border:1px solid #fecdd3;
+  border-radius:10px;
+  padding:8px 18px;
+  font-weight:600;
+}
+.btn-sm{padding:5px 12px;font-size:12px}
+
+/* ============================================================
+   TAGS / BADGES
+============================================================ */
+.badge{
+  display:inline-flex;align-items:center;
+  border-radius:20px;
+  padding:3px 10px;
+  font-size:11px;
+  font-weight:600;
+  border:1px solid var(--border);
+}
+.badge-blue{background:var(--blue);color:#1a3a5c;border-color:#7ab0d4}
+.badge-green{background:var(--green);color:#1a4a3a;border-color:#7ac4b0}
+.badge-yellow{background:var(--yellow);color:#6b5000;border-color:#f0d060}
+.badge-red{background:var(--pink);color:#8b1a2a;border-color:#e8a0b0}
+.badge-purple{background:var(--purple);color:#3a1a6b;border-color:#c0a0e0}
+.tag-ok{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600}
+.tag-warn{background:#fefce8;color:#a16207;border:1px solid #fde68a;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600}
+.tag-bad{background:#fff1f2;color:#b91c1c;border:1px solid #fecdd3;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600}
+
+/* ============================================================
+   UPLOAD ZONE
+============================================================ */
+.upload-zone{
+  border:2px dashed var(--border);
+  border-radius:var(--radius);
+  padding:24px;
+  background:#fbfdff;
+  cursor:pointer;
+  transition:all .2s;
+  text-align:center;
+}
+.upload-zone:hover,.upload-zone.drag{
+  background:#eaf6ff;
+  border-color:var(--brand-highlight);
+}
+.upload-zone .uz-icon{font-size:28px;margin-bottom:8px}
+.upload-zone h4{font-weight:800;font-size:14px;margin-bottom:4px}
+.upload-zone p{font-size:12px;color:var(--text-secondary);margin-bottom:12px}
+.upload-zone label.filebtn{
+  display:inline-block;
+  background:var(--brand-blue);
+  color:#fff;
+  border-radius:10px;
+  padding:7px 16px;
+  font-weight:600;
+  cursor:pointer;
+  font-size:13px;
+}
+.upload-zone input[type=file]{display:none}
+.uz-meta{
+  font-size:12px;
+  color:var(--text-secondary);
+  margin-top:10px;
+  line-height:1.6;
+}
+.uz-meta.ok{color:#15803d}
+
+/* ============================================================
+   ALERTS
+============================================================ */
+.alert{border-radius:12px;padding:12px 16px;font-size:13px;margin:12px 0}
+.alert-info{background:#eff6ff;border-left:4px solid #60a5fa;color:#1e3a5f}
+.alert-warn{background:#fefce8;border-left:4px solid #fbbf24;color:#6b5000}
+.alert-err{background:#fff1f2;border-left:4px solid #f87171;color:#7f1d1d}
+.alert-success{background:#f0fdf4;border-left:4px solid #4ade80;color:#14532d}
+
+/* ============================================================
+   TABLES
+============================================================ */
+.table-wrap{overflow:auto;max-height:520px;border:1px solid var(--border);border-radius:12px}
+.table-tools{
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:8px;margin-bottom:10px;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:12.5px;
+  background:#fff;
+}
+thead th{
+  background:#f0f7fc;
+  color:var(--text-secondary);
+  font-size:10.5px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  padding:9px 12px;
+  text-align:left;
+  position:sticky;
+  top:0;
+  z-index:2;
+  cursor:pointer;
+  white-space:nowrap;
+  border-bottom:1px solid var(--border);
+}
+thead th:hover{background:#e0f0fb}
+tbody tr:nth-child(odd){background:#fff}
+tbody tr:nth-child(even){background:#f4f9fc}
+tbody tr:hover td{background:#e8f4fb}
+td{
+  padding:8px 12px;
+  border-bottom:1px solid #eef4f8;
+  white-space:nowrap;
+  vertical-align:middle;
+}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.td-acos-good{background:#f0fdf4 !important;color:#15803d;font-weight:700}
+.td-acos-watch{background:#fefce8 !important;color:#a16207;font-weight:700}
+.td-acos-high{background:#fff1f2 !important;color:#b91c1c;font-weight:700}
+.td-empty{text-align:center;color:var(--text-secondary);padding:32px}
+
+/* ASIN thumb */
+.asin-thumb{width:32px;height:32px;border-radius:6px;object-fit:contain;cursor:pointer;transition:transform .2s;vertical-align:middle}
+.asin-thumb:hover{transform:scale(3.5);z-index:999;position:relative}
+
+/* ============================================================
+   CHARTS
+============================================================ */
+.chart-container{position:relative;height:260px}
+
+/* ============================================================
+   IMPORT PROGRESS
+============================================================ */
+.import-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  border-radius:20px;padding:4px 12px;
+  font-size:12px;font-weight:600;
+  border:1px solid var(--border);margin:3px;
+}
+.ic-ready{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}
+.ic-miss{background:#fff1f2;color:#b91c1c;border-color:#fecdd3}
+.ic-partial{background:#fefce8;color:#a16207;border-color:#fde68a}
+
+/* ============================================================
+   PASTE AREA
+============================================================ */
+textarea{
+  width:100%;border:1px solid var(--border);border-radius:8px;
+  padding:10px;font-family:monospace;font-size:12px;
+  color:var(--text-primary);min-height:80px;resize:vertical;
+  margin-top:10px;
+}
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media(max-width:1100px){
+  .g4,.g3,.g2{grid-template-columns:1fr}
+  #sidebar{display:none}
+  .filterbar{top:0}
+  .page-header{position:relative}
+}
+@media(max-width:800px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .content{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 2L4 8l6 2 6-2L10 2z" fill="#6496b4"/>
+        <path d="M4 8l6 9 6-9" fill="none" stroke="#ff6b9d" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">ZEVIS</div>
+      <div class="logo-sub">PPC Intelligence</div>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-section">Setup</div>
+    <div class="nav-item active" data-tab="Import">
+      <span class="nav-icon">📁</span>Import Data
+    </div>
+    <div class="nav-section">Performance</div>
+    <div class="nav-item" data-tab="Overview">
+      <span class="nav-icon">📊</span>Overview
+    </div>
+    <div class="nav-item" data-tab="Monthly">
+      <span class="nav-icon">📅</span>Monthly
+    </div>
+    <div class="nav-item" data-tab="ASINs">
+      <span class="nav-icon">📦</span>ASINs
+    </div>
+    <div class="nav-section">Campaign Types</div>
+    <div class="nav-item" data-tab="SP">
+      <span class="nav-icon">🎯</span>Sponsored Products
+    </div>
+    <div class="nav-item" data-tab="SB">
+      <span class="nav-icon">🏷️</span>Sponsored Brands
+    </div>
+    <div class="nav-item" data-tab="SD">
+      <span class="nav-icon">👁️</span>Sponsored Display
+    </div>
+    <div class="nav-section">Analysis</div>
+    <div class="nav-item" data-tab="Placements">
+      <span class="nav-icon">📍</span>Placements
+    </div>
+    <div class="nav-item" data-tab="SearchTerms">
+      <span class="nav-icon">🔍</span>Search Terms
+    </div>
+    <div class="nav-item" data-tab="Targets">
+      <span class="nav-icon">🎪</span>Targets &amp; Signals
+    </div>
+    <div class="nav-item" data-tab="Waste">
+      <span class="nav-icon">🗑️</span>Wasted Spend
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div>Amazon PPC Audit</div>
+    <span class="local-badge">🔒 Local Only</span>
+  </div>
+</aside>
+
+<!-- ============================================================
+     MAIN
+============================================================ -->
+<div id="main">
+  <!-- Page header injected per-view -->
+  <div id="page-header"></div>
+
+  <!-- Filter bar -->
+  <div class="filterbar" id="filterbar" style="display:none">
+    <input id="fSearch" placeholder="Global search: campaign, ASIN, keyword…"/>
+    <select id="fAdType">
+      <option value="">Ad Type: All</option>
+      <option>Sponsored Products</option>
+      <option>Sponsored Brands</option>
+      <option>Sponsored Display</option>
+    </select>
+    <select id="fAcos">
+      <option value="">ACOS: All</option>
+      <option value="Good">Good</option>
+      <option value="Watch">Watch</option>
+      <option value="High">High</option>
+    </select>
+    <select id="fWaste">
+      <option value="">Waste: All</option>
+      <option>Micro Spend</option>
+      <option>Concern</option>
+      <option>True Wasted</option>
+      <option>ACOS &gt;100%</option>
+    </select>
+    <button class="btn-ghost btn-sm" id="clearFiltersBtn">✕ Clear</button>
+  </div>
+
+  <!-- View container -->
+  <div id="views" class="content"></div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   CONSTANTS
+============================================================ */
+const CHART_COLORS = ['#A7C7E7','#BEE3DB','#D7C6F2','#F7D6E0','#FFF3B0','#acd8e6','#ff6b9d'];
+
+const CURRENCY_SYMBOLS = {
+  '$':'$','£':'£','€':'€','¥':'¥','₱':'₱','₹':'₹',
+  USD:'$',GBP:'£',EUR:'€',PHP:'₱',AUD:'$',CAD:'$',SGD:'$'
+};
+
+const VIEWS_WITH_FILTERS = new Set(['Overview','Monthly','ASINs','SP','SB','SD','Placements','SearchTerms','Targets','Waste']);
+
+/* ============================================================
+   APP STATE
+============================================================ */
+const S = {
+  tab: 'Import',
+  currency: '$',
+  filters: { search:'', adType:'', acos:'', waste:'' },
+  files: { monthly:null, asin:null, xlsx:null, json:null },
+  raw: {
+    monthly: { rows:[], warnings:[] },
+    asin:    { rows:[], warnings:[] },
+    xlsx:    { sheets:{}, sheetNames:[], warnings:[] },
+    json:    { campaignRows:[], monthlyRows:[], warnings:[] }
+  },
+  P: {},    // processed data
+  charts: {}, // chart instances
+  tables: {}  // table UI state
+};
+
+/* ============================================================
+   UTILITIES
+============================================================ */
+const $ = sel => document.querySelector(sel);
+const clean = v => v == null ? '' : String(v).trim();
+const fin   = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const div   = (a,b) => (fin(b) ? fin(a)/fin(b) : 0);
+const esc   = v => clean(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cssId = v => clean(v).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+/* ============================================================
+   FORMATTERS
+============================================================ */
+const fmtM   = (v,d=2) => S.currency + fin(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtN   = (v,d=0) => fin(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtPct = (v,d=1) => (fin(v)*100).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
+const fmtR   = (v,d=2) => fin(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtAny = v => { if(v==null||v===''||v===undefined) return '—'; if(typeof v==='boolean') return v?'Yes':''; return String(v); };
+
+/* ============================================================
+   NUMBER PARSING  (handles $, %, commas, parens)
+============================================================ */
+function parseNum(v) {
+  if(typeof v === 'number') return fin(v);
+  if(!v) return 0;
+  let s = String(v).trim();
+  if(!s||/^(null|undefined|nan|n\/a|-|—)$/i.test(s)) return 0;
+  let neg = false;
+  if(/^\(.*\)$/.test(s)){ neg=true; s=s.slice(1,-1); }
+  if(s.startsWith('-')){ neg=true; s=s.replace(/^-+/,''); }
+  s = s.replace(/[USD|GBP|EUR|PHP|AUD|CAD|SGD|MXN]/gi,'')
+       .replace(/[$£€¥₱₹%\s]/g,'');
+  const ld=s.lastIndexOf('.'), lc=s.lastIndexOf(',');
+  if(lc>-1&&ld>-1){
+    s = lc>ld ? s.replace(/\./g,'').replace(',','.') : s.replace(/,/g,'');
+  } else if(lc>-1){
+    const pts=s.split(',');
+    s = (pts.length>2||pts[1]?.length===3) ? s.replace(/,/g,'') : s.replace(',','.');
+  }
+  const n=parseFloat(s.replace(/[^0-9.-]/g,''));
+  return Number.isFinite(n)?(neg?-n:n):0;
+}
+
+function parsePct(v) {
+  if(!v&&v!==0) return 0;
+  if(typeof v==='number') return fin(v);
+  const s=String(v).trim();
+  const n=parseNum(s);
+  return s.includes('%') ? n/100 : n;
+}
+
+/* ============================================================
+   CURRENCY DETECTION
+============================================================ */
+function detectCurrency(text) {
+  text = String(text||'').slice(0,8000);
+  for(const sym of ['₱','₹','£','€','¥','$']){
+    if(text.includes(sym)) return sym;
+  }
+  const m=text.match(/\b(USD|GBP|EUR|PHP|AUD|CAD|SGD)\b/i);
+  return m ? (CURRENCY_SYMBOLS[m[1].toUpperCase()]||'$') : '';
+}
+
+/* ============================================================
+   CSV PARSER
+============================================================ */
+function parseCSV(text) {
+  text = String(text||'').replace(/^\uFEFF/,'');
+  let sep=',';
+  if(/^sep=/i.test(text.split('\n')[0]||'')){
+    sep=text[4]; text=text.split('\n').slice(1).join('\n');
+  } else {
+    const sample=text.slice(0,2000);
+    const best=[',','\t',';','|'].map(d=>({d,c:(sample.match(new RegExp('(?:[^"]*(?:"[^"]*")?)*?\\'+d,'g')||[]).length})).sort((a,b)=>b.c-a.c);
+    sep=best[0]?.d||',';
+  }
+  const rows=[];
+  let row=[],cur='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i],nx=text[i+1];
+    if(q){ if(c==='"'&&nx==='"'){cur+='"';i++}else if(c==='"'){q=false}else cur+=c; }
+    else{ if(c==='"'){q=true}else if(c===sep){row.push(cur);cur=''}else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur=''}else if(c!=='\r'){cur+=c} }
+  }
+  row.push(cur); rows.push(row);
+  return rows.filter(r=>r.some(v=>clean(v)));
+}
+
+function matrixToObjects(matrix) {
+  if(!matrix||!matrix.length) return { rows:[], headers:[] };
+  // Find the best header row (most non-empty cells)
+  let bestRow=0, bestScore=0;
+  for(let i=0;i<Math.min(15,matrix.length);i++){
+    const score = (matrix[i]||[]).filter(v=>clean(v)).length;
+    if(score>bestScore){ bestScore=score; bestRow=i; }
+  }
+  const headers = (matrix[bestRow]||[]).map(clean);
+  const rows=[];
+  for(let r=bestRow+1;r<matrix.length;r++){
+    const vals=matrix[r]||[];
+    if(vals.every(v=>clean(v)==='')) continue;
+    const obj={__row:r+1};
+    headers.forEach((h,i)=>{ if(h) obj[h]=vals[i]??''; });
+    rows.push(obj);
+  }
+  return { rows, headers };
+}
+
+/* ============================================================
+   HEADER NORMALISER
+============================================================ */
+const normH = h => clean(h).normalize('NFKD').replace(/[–—−]/g,'-').replace(/[()%]/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+
+// Field aliases — maps normalised header → canonical field name
+const ALIASES = {
+  date:         ['date','month','start date','reporting date'],
+  parentAsin:   ['parent asin','parent'],
+  childAsin:    ['child asin','asin'],
+  title:        ['title','product title','item name'],
+  campaign:     ['campaign name','campaign'],
+  adGroup:      ['ad group name','ad group'],
+  entity:       ['entity','record type','row type'],
+  state:        ['state','status','campaign state'],
+  targetingType:['targeting type','campaign targeting type'],
+  biddingStrat: ['bidding strategy','campaign bidding strategy'],
+  dailyBudget:  ['daily budget','budget','campaign budget amount'],
+  keyword:      ['keyword text','keyword'],
+  matchType:    ['match type'],
+  bid:          ['bid','keyword bid','ad group default bid'],
+  targetExpr:   ['product targeting expression','targeting expression','expression'],
+  resolvedTarget:['resolved product targeting expression','resolved targeting expression'],
+  searchTerm:   ['customer search term','search term','query'],
+  placement:    ['placement','placement type'],
+  tactic:       ['tactic'],
+  adType:       ['ad type','creative type','ad format'],
+  adName:       ['ad name','creative name'],
+  creativeAsins:['creative asins','landing page asins'],
+  headline:     ['creative headline','headline'],
+  landingPage:  ['landing page type'],
+  impressions:  ['impressions'],
+  clicks:       ['clicks'],
+  spend:        ['spend','cost'],
+  sales:        ['sales','ordered product sales'],
+  orders:       ['orders','total order items','purchases'],
+  units:        ['units','units ordered'],
+  sessions:     ['sessions total','sessions'],
+  pageViews:    ['page views total','page views'],
+  buyBox:       ['featured offer buy box percentage','buy box percentage'],
+  unitSession:  ['unit session percentage','conversion rate'],
+  avgPrice:     ['average selling price','avg selling price'],
+  ctr:          ['click-through rate','ctr'],
+  acos:         ['acos'],
+  cpc:          ['cpc'],
+  roas:         ['roas'],
+};
+
+const ALIAS_MAP = {};
+for(const [field,list] of Object.entries(ALIASES)){
+  for(const a of list) ALIAS_MAP[normH(a)]=field;
+}
+
+function getField(obj, field) {
+  for(const [key,val] of Object.entries(obj)){
+    if(key.startsWith('__')) continue;
+    if(ALIAS_MAP[normH(key)]===field) return val;
+    const aliases = ALIASES[field]||[];
+    if(aliases.some(a=>normH(key)===normH(a)||normH(key).includes(normH(a)))) return val;
+  }
+  return '';
+}
+
+function canonRow(obj) {
+  const c={...obj};
+  // String fields
+  for(const f of ['campaign','adGroup','entity','state','targetingType','biddingStrat','keyword','matchType','targetExpr','resolvedTarget','searchTerm','placement','tactic','adType','adName','creativeAsins','headline','landingPage','parentAsin','childAsin','title']){
+    c[f]=clean(getField(obj,f));
+  }
+  c.asin=c.childAsin||clean(getField(obj,'childAsin'))||clean(getField(obj,'asin'));
+  c.date=clean(getField(obj,'date'));
+  c.month=monthKey(c.date);
+
+  // Numeric fields — check if ACOS/ROAS already look like ratios (< 5 typical)
+  c.impressions=parseNum(getField(obj,'impressions'));
+  c.clicks=parseNum(getField(obj,'clicks'));
+  c.spend=parseNum(getField(obj,'spend'));
+  c.sales=parseNum(getField(obj,'sales'));
+  c.orders=parseNum(getField(obj,'orders'));
+  c.units=parseNum(getField(obj,'units'));
+  c.sessions=parseNum(getField(obj,'sessions'));
+  c.buyBox=parsePct(getField(obj,'buyBox'));
+  c.unitSession=parsePct(getField(obj,'unitSession'));
+  c.dailyBudget=parseNum(getField(obj,'dailyBudget'));
+  c.bid=parseNum(getField(obj,'bid'));
+
+  // ACOS from sheet can be a ratio (0.67) or percent (67%)
+  const rawAcos=getField(obj,'acos');
+  const rawCtr=getField(obj,'ctr');
+  const rawRoas=getField(obj,'roas');
+
+  // If it has a % sign it's a percent; if it's a decimal ratio < 5, keep as-is
+  c.acos = rawAcos!=='' ? (String(rawAcos).includes('%') ? parsePct(rawAcos) : (parseNum(rawAcos)>5 ? parseNum(rawAcos)/100 : parseNum(rawAcos))) : div(c.spend,c.sales);
+  c.ctr  = rawCtr!==''  ? (String(rawCtr).includes('%')  ? parsePct(rawCtr)  : (parseNum(rawCtr)>1  ? parseNum(rawCtr)/100  : parseNum(rawCtr)))  : div(c.clicks,c.impressions);
+  c.roas = rawRoas!=='' ? parseNum(rawRoas) : div(c.sales,c.spend);
+  c.cpc  = parseNum(getField(obj,'cpc')) || div(c.spend,c.clicks);
+  c.cvr  = div(c.orders,c.clicks);
+  c.aov  = div(c.sales,c.orders||c.units||1);
+  return c;
+}
+
+/* ============================================================
+   DATE / MONTH
+============================================================ */
+function monthKey(v) {
+  if(!v&&v!==0) return '';
+  if(typeof v==='number'&&v>20000&&v<80000){
+    const d=new Date(Math.round((v-25569)*86400*1000));
+    return d.toISOString().slice(0,7);
+  }
+  const s=String(v).trim();
+  const iso=s.match(/(\d{4})[-/](\d{1,2})/);
+  if(iso) return iso[1]+'-'+String(+iso[2]).padStart(2,'0');
+  const named=s.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s,]+(\d{4})\b/i);
+  if(named){
+    const mn=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(named[1].toLowerCase().slice(0,3))+1;
+    return named[2]+'-'+String(mn).padStart(2,'0');
+  }
+  return s.slice(0,7)||s;
+}
+
+function prevMonth(k){
+  if(!/^\d{4}-\d{2}$/.test(k)) return '';
+  const [y,m]=k.split('-').map(Number);
+  const d=new Date(y,m-2,1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+
+/* ============================================================
+   AGGREGATION
+============================================================ */
+function blankAgg(extra={}){
+  return Object.assign({impressions:0,clicks:0,spend:0,sales:0,orders:0,units:0,sessions:0,brSales:0,ppcSales:0},extra);
+}
+
+function addCalc(row){
+  row.ctr  = div(row.clicks,row.impressions);
+  row.cpc  = div(row.spend,row.clicks);
+  row.cvr  = div(row.orders,row.clicks);
+  row.acos = div(row.spend,row.sales);
+  row.roas = div(row.sales,row.spend);
+  row.aov  = div(row.sales,row.orders||row.units||1);
+  row.tacos= div(row.spend,row.brSales||row.sales);
+  return row;
+}
+
+function aggBy(rows, keyFn, carry=[]){
+  const map=new Map();
+  for(const row of rows||[]){
+    const k=keyFn(row)||'(blank)';
+    if(!map.has(k)) map.set(k,blankAgg({key:k}));
+    const a=map.get(k);
+    for(const f of ['impressions','clicks','spend','sales','orders','units','sessions','brSales','ppcSales']){
+      a[f]+=fin(row[f]);
+    }
+    for(const f of carry){ if(!a[f]&&row[f]) a[f]=row[f]; }
+  }
+  return [...map.values()].map(addCalc);
+}
+
+function totalOf(rows){
+  const a=blankAgg();
+  for(const row of rows||[]){
+    for(const f of ['impressions','clicks','spend','sales','orders','units','sessions','brSales','ppcSales']){
+      a[f]+=fin(row[f]);
+    }
+  }
+  return addCalc(a);
+}
+
+/* ============================================================
+   AMAZON LOGIC
+============================================================ */
+function adTypeFromProgram(p){
+  const v=String(p||'').toUpperCase();
+  if(v==='SP'||v.includes('SPONSORED_PRODUCT')) return 'Sponsored Products';
+  if(v==='SB'||v.includes('SPONSORED_BRAND')) return 'Sponsored Brands';
+  if(v==='SD'||v==='DA'||v.includes('SPONSORED_DISPLAY')) return 'Sponsored Display';
+  return 'Unknown';
+}
+
+function acosStatus(acos){
+  const a=fin(acos);
+  if(a<=0.30) return 'Good';
+  if(a<=0.60) return 'Watch';
+  return 'High';
+}
+
+function acosClass(acos){
+  const s=acosStatus(acos);
+  return s==='Good'?'td-acos-good':s==='Watch'?'td-acos-watch':'td-acos-high';
+}
+
+function signalFor(row){
+  if(row.clicks>=20&&row.orders===0) return row.targetExpr?'➕ Neg Product Target':'➕ Neg Keyword';
+  if(row.orders>3&&row.acos<0.30) return '🚀 Scale — Raise Bid';
+  if(row.orders>0&&row.acos>1)   return '📉 Lower Bid — ACOS >100%';
+  if(row.orders>0&&row.acos>0.60) return '⚠️ High ACOS — Review';
+  if(row.clicks<5&&row.spend<1)   return '💤 Low Activity';
+  return '👁️ Monitor';
+}
+
+function wasteType(row){
+  const aov=row.aov||25;
+  if(row.orders>0&&row.acos>1)  return 'ACOS >100%';
+  if(row.clicks>=15&&row.orders===0&&row.spend>0.38*aov) return 'True Wasted';
+  if(row.clicks>=8&&row.orders===0&&row.spend>0.25*aov)  return 'Concern';
+  if(row.clicks<10&&row.spend<3&&row.orders===0)          return 'Micro Spend';
+  return '';
+}
+
+function targetTheme(row){
+  const mt=(row.matchType||'').toLowerCase();
+  const ex=(row.targetExpr||row.resolvedTarget||'').toLowerCase();
+  const cp=(row.campaign||'').toLowerCase();
+  if(mt.includes('broad')||cp.includes('broad'))   return 'Broad';
+  if(mt.includes('phrase')||cp.includes('phrase'))  return 'Phrase';
+  if(mt.includes('exact')||cp.includes('exact'))    return 'Exact';
+  if(ex.includes('close-match')||ex.includes('close match')) return 'Auto — Close Match';
+  if(ex.includes('loose-match')||ex.includes('loose match'))  return 'Auto — Loose Match';
+  if(ex.includes('substitute'))  return 'Auto — Substitutes';
+  if(ex.includes('complement'))  return 'Auto — Complements';
+  if(/asin=|b0[a-z0-9]{8}/i.test(ex)||cp.includes('asin')) return 'ASIN Targeting';
+  if(ex.includes('category')||cp.includes('cat')||cp.includes('category')) return 'Category Targeting';
+  if(cp.includes('auto'))  return 'Auto';
+  return row.targetingType||'Other';
+}
+
+/* ============================================================
+   XLSX PARSER (Bulk Ops aware)
+   This format has a single header row (row 1), then mixed entity rows.
+   Metrics (Impressions, Clicks, Spend, Sales, Orders) only appear
+   on Entity = Campaign rows. We filter + parse accordingly.
+============================================================ */
+async function parseXlsx(file){
+  // Use browser-native DecompressionStream ZIP parser
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const files=await unzip(bytes);
+  const sharedStrings=parseSharedStrings(files['xl/sharedStrings.xml']);
+  const wbXml=parseXML(files['xl/workbook.xml']);
+  const rels=parseRels(files['xl/_rels/workbook.xml.rels']);
+
+  const result={sheets:{},sheetNames:[],warnings:[]};
+
+  for(const sheet of [...wbXml.getElementsByTagName('sheet')]){
+    const name=sheet.getAttribute('name');
+    const rid=sheet.getAttribute('r:id')||sheet.getAttribute('id');
+    const path=rels[rid];
+    if(!path||!files[path]){ result.warnings.push('Sheet XML not found: '+name); continue; }
+
+    const matrix=sheetToMatrix(files[path],sharedStrings);
+    if(!matrix.length){ result.warnings.push('Empty sheet: '+name); continue; }
+
+    // Convert to row objects — uses column 1 header row
+    const {rows,headers}=matrixToObjects(matrix);
+
+    // For Bulk Ops sheets: only keep Campaign-level rows (Entity = 'Campaign')
+    // that have spend > 0 or impressions > 0
+    const entityIdx=headers.findIndex(h=>normH(h)==='entity');
+    let filteredRows=rows;
+    if(entityIdx>=0){
+      filteredRows=rows.filter(r=>{
+        const ent=clean(r[headers[entityIdx]]||'').toLowerCase();
+        return ent==='campaign';
+      });
+    }
+
+    result.sheets[name]=filteredRows.map(canonRow);
+    result.sheetNames.push(name);
+  }
+  return result;
+}
+
+// ZIP / XML helpers
+function u16(b,o){return b[o]|(b[o+1]<<8)}
+function u32(b,o){return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0}
+function decode(b){return new TextDecoder('utf-8').decode(b)}
+function parseXML(text){return new DOMParser().parseFromString(text,'application/xml')}
+
+async function inflateRaw(bytes){
+  const ds=new DecompressionStream('deflate-raw');
+  const stream=new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function unzip(bytes){
+  const files={};
+  let eocd=-1;
+  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-66000);i--){
+    if(u32(bytes,i)===0x06054b50){eocd=i;break}
+  }
+  if(eocd<0) throw new Error('Invalid XLSX: no ZIP directory');
+  const total=u16(bytes,eocd+10), cdOff=u32(bytes,eocd+16);
+  let ptr=cdOff;
+  for(let n=0;n<total;n++){
+    if(u32(bytes,ptr)!==0x02014b50) break;
+    const method=u16(bytes,ptr+10),compSz=u32(bytes,ptr+20),fnLen=u16(bytes,ptr+28),exLen=u16(bytes,ptr+30),cmLen=u16(bytes,ptr+32),lOff=u32(bytes,ptr+42);
+    const name=decode(bytes.slice(ptr+46,ptr+46+fnLen));
+    const lfFn=u16(bytes,lOff+26),lfEx=u16(bytes,lOff+28),dStart=lOff+30+lfFn+lfEx;
+    const comp=bytes.slice(dStart,dStart+compSz);
+    files[name]=decode(method===0?comp:await inflateRaw(comp));
+    ptr+=46+fnLen+exLen+cmLen;
+  }
+  return files;
+}
+
+function parseSharedStrings(xml){
+  if(!xml) return [];
+  return [...parseXML(xml).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+}
+
+function parseRels(xml){
+  if(!xml) return {};
+  const m={};
+  for(const r of [...parseXML(xml).getElementsByTagName('Relationship')]){
+    let t=r.getAttribute('Target')||'';
+    if(!t.startsWith('xl/')) t='xl/'+t.replace(/^\.\.\//,'');
+    m[r.getAttribute('Id')]=t;
+  }
+  return m;
+}
+
+function colIdx(ref){
+  const m=String(ref||'').match(/[A-Z]+/i);
+  if(!m) return 0;
+  let n=0;
+  for(const ch of m[0].toUpperCase()) n=n*26+(ch.charCodeAt(0)-64);
+  return n-1;
+}
+
+function sheetToMatrix(xml,ss){
+  const doc=parseXML(xml);
+  const rows=[];
+  for(const rowNode of [...doc.getElementsByTagName('row')]){
+    const row=[];
+    for(const cell of [...rowNode.getElementsByTagName('c')]){
+      const idx=colIdx(cell.getAttribute('r'));
+      const type=cell.getAttribute('t');
+      let val='';
+      if(type==='inlineStr'){
+        const is=cell.getElementsByTagName('is')[0];
+        val=is?[...is.getElementsByTagName('t')].map(t=>t.textContent).join(''):'';
+      } else {
+        const v=cell.getElementsByTagName('v')[0];
+        val=v?v.textContent:'';
+        if(type==='s') val=ss[parseInt(val,10)]??'';
+      }
+      row[idx]=val;
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+/* ============================================================
+   JSON EXTRACTOR  (Amazon Ads API campaign-level format)
+============================================================ */
+function extractJson(raw){
+  const parsed=typeof raw==='string'?JSON.parse(raw):raw;
+  const campaignRows=[];
+  const monthlyRows=[];
+
+  function normCampaignRow(o){
+    const cc=clean(o.currencyCode||o.currencyOfView||'');
+    if(cc&&CURRENCY_SYMBOLS[cc]) S.currency=CURRENCY_SYMBOLS[cc];
+
+    const row={
+      campaign:  clean(o.campaignName||o.campaign||''),
+      campaignId:clean(o.campaignId||o.campaignExternalId||''),
+      adType:    adTypeFromProgram(o.programType||o.campaignType||''),
+      targetingType: clean(o.campaignTargetingType||''),
+      biddingStrat: clean(o.campaignBiddingStrategy||''),
+      state:     clean(o.statusName||o.state||''),
+      dailyBudget: parseNum(o.campaignBudgetAmount??o.campaignEffectiveBudget??o.campaignBudgetAmountCoV),
+      impressions: parseNum(o.impressions),
+      clicks:    parseNum(o.clicks),
+      spend:     parseNum(o.spend??o.spendCoV),
+      sales:     parseNum(o.sales??o.salesCoV??o.longTermSales),
+      orders:    parseNum(o.orders),
+      date:      clean(o.startDate||o.date||''),
+      month:     monthKey(o.startDate||o.date||''),
+      source:    'Amazon Ads JSON',
+    };
+    row.acos = o.acos!=null ? parseNum(o.acos) : div(row.spend,row.sales);
+    // If acos looks like a percent (> 5), convert
+    if(row.acos>5) row.acos=row.acos/100;
+    row.roas = o.roas!=null ? parseNum(o.roas) : div(row.sales,row.spend);
+    row.cpc  = o.cpc!=null ? parseNum(o.cpc??o.cpcCoV) : div(row.spend,row.clicks);
+    row.ctr  = o.ctr!=null ? parseNum(o.ctr) : div(row.clicks,row.impressions);
+    if(row.ctr>1) row.ctr=row.ctr/100;
+    row.cvr  = div(row.orders,row.clicks);
+    row.aov  = div(row.sales,row.orders||1);
+    return row;
+  }
+
+  function walk(x){
+    if(!x||typeof x!=='object') return;
+    if(x.report&&Array.isArray(x.report.data)){
+      for(const o of x.report.data) campaignRows.push(normCampaignRow(o));
+      return;
+    }
+    if(Array.isArray(x)){
+      for(const o of x){
+        if(o&&typeof o==='object'&&('campaignName' in o||'campaignId' in o||'programType' in o)){
+          campaignRows.push(normCampaignRow(o));
+        } else if(o&&typeof o==='object'&&('impressions' in o||'spend' in o)){
+          const r=canonRow(o);
+          if(r.month) monthlyRows.push(r);
+        }
+      }
+      return;
+    }
+    Object.values(x).forEach(walk);
+  }
+  walk(parsed);
+  return { campaignRows, monthlyRows };
+}
+
+/* ============================================================
+   FUZZY SHEET MATCHING
+============================================================ */
+const SHEET_TARGETS={
+  'Sponsored Products Campaigns': ['sponsored products campaigns','sp campaigns','sponsored products'],
+  'Sponsored Brands Campaigns':   ['sponsored brands campaigns','sb campaigns','sponsored brands'],
+  'SB Multi Ad Group Campaigns':  ['sb multi','sb multi ad group','sponsored brands multi'],
+  'Sponsored Display Campaigns':  ['sponsored display campaigns','sd campaigns','sponsored display'],
+  'SP Search Term Report':        ['sp search term','sponsored products search term'],
+  'SB Search Term Report':        ['sb search term','sponsored brands search term'],
+};
+function matchSheets(names){
+  const m={};
+  for(const [label,candidates] of Object.entries(SHEET_TARGETS)){
+    m[label]=names.find(n=>candidates.some(c=>normH(n).includes(normH(c))))||'';
+  }
+  return m;
+}
+
+/* ============================================================
+   BUILD PROCESSED DATA
+============================================================ */
+function buildProcessed(){
+  const {sheets,sheetNames}=S.raw.xlsx;
+  const matched=matchSheets(sheetNames);
+
+  const gs=label=>sheets[matched[label]]||[];
+
+  const spRows = gs('Sponsored Products Campaigns').map(r=>({...r,adType:'Sponsored Products'}));
+  const sbRows = [...gs('Sponsored Brands Campaigns'),...gs('SB Multi Ad Group Campaigns')].map(r=>({...r,adType:'Sponsored Brands'}));
+  const sdRows = gs('Sponsored Display Campaigns').map(r=>({...r,adType:'Sponsored Display'}));
+  const jsonRows= S.raw.json.campaignRows.map(r=>({...r}));
+
+  // All PPC rows — filter to only rows with any activity
+  const ppcRows=[...spRows,...sbRows,...sdRows,...jsonRows].filter(r=>r.spend>0||r.impressions>0||r.clicks>0||r.orders>0);
+
+  const spSTR=gs('SP Search Term Report').map(r=>({...r,adType:'Sponsored Products'}));
+  const sbSTR=gs('SB Search Term Report').map(r=>({...r,adType:'Sponsored Brands'}));
+  const searchRows=[...spSTR,...sbSTR].map(r=>{
+    r.targetTheme=targetTheme(r);
+    r.wasteType=wasteType(r);
+    r.signal=signalFor(r);
+    return r;
+  });
+
+  const campaignSummary=aggBy(ppcRows,r=>r.campaign||'(blank)',['campaign','adType','targetingType','biddingStrat','dailyBudget','state']).sort((a,b)=>b.spend-a.spend);
+  const spCampaigns=aggBy(spRows,r=>r.campaign,['campaign','adType','targetingType','biddingStrat','dailyBudget','state']).sort((a,b)=>b.spend-a.spend);
+  const sbCampaigns=aggBy(sbRows,r=>r.campaign,['campaign','adType','state','adName','creativeAsins','headline','landingPage']).sort((a,b)=>b.spend-a.spend);
+  const sdCampaigns=aggBy(sdRows,r=>r.campaign,['campaign','adType','tactic','dailyBudget','targetExpr','resolvedTarget','state']).sort((a,b)=>b.spend-a.spend);
+  const spKeywords =aggBy(spRows.filter(r=>r.keyword),r=>[r.keyword,r.matchType,r.adGroup,r.campaign].join('|'),['keyword','matchType','adGroup','campaign','bid','state','adType']).sort((a,b)=>b.spend-a.spend);
+  const spProducts =aggBy(spRows.filter(r=>r.targetExpr),r=>[r.targetExpr,r.adGroup,r.campaign].join('|'),['targetExpr','resolvedTarget','adGroup','campaign','bid','state','adType']).sort((a,b)=>b.spend-a.spend);
+
+  // Monthly
+  const monthly=buildMonthly();
+
+  // ASINs
+  const asins=buildAsins(ppcRows);
+
+  // Wasted spend
+  const allWaste=[...searchRows,...spKeywords,...spProducts,...campaignSummary].map(r=>({...r,wasteType:r.wasteType||wasteType(r)})).filter(r=>r.wasteType);
+  const waste={
+    rows:allWaste,
+    summary:aggBy(allWaste,r=>r.wasteType,['wasteType']).sort((a,b)=>b.spend-a.spend),
+  };
+
+  S.P={ppcRows,spRows,sbRows,sdRows,searchRows,campaignSummary,spCampaigns,sbCampaigns,sdCampaigns,spKeywords,spProducts,monthly,asins,waste,matched};
+}
+
+function buildMonthly(){
+  // BR monthly CSV
+  const brMap=new Map();
+  for(const row of S.raw.monthly.rows){
+    const mk=row.month||monthKey(clean(row.date||row.Date||''));
+    if(!mk) continue;
+    if(!brMap.has(mk)) brMap.set(mk,{month:mk,brSales:0,brUnits:0,brSessions:0});
+    const r=brMap.get(mk);
+    r.brSales+=parseNum(getField(row,'sales')||row['Ordered Product Sales']||0);
+    r.brUnits+=parseNum(getField(row,'units')||row['Units Ordered']||0);
+    r.brSessions+=parseNum(getField(row,'sessions')||row['Sessions - Total']||0);
+  }
+  // PPC JSON monthly
+  const ppcMap=new Map();
+  for(const row of S.raw.json.monthlyRows){
+    const mk=row.month; if(!mk) continue;
+    if(!ppcMap.has(mk)) ppcMap.set(mk,blankAgg({month:mk}));
+    const r=ppcMap.get(mk);
+    r.impressions+=row.impressions;r.clicks+=row.clicks;r.spend+=row.spend;r.sales+=row.sales;r.orders+=row.orders;
+  }
+  // Merge
+  const keys=new Set([...brMap.keys(),...ppcMap.keys()]);
+  const rows=[...keys].sort().map(mk=>{
+    const br=brMap.get(mk)||{};
+    const ppc=ppcMap.get(mk)||{};
+    const row={
+      month:mk,
+      brSales:br.brSales||0,brUnits:br.brUnits||0,brSessions:br.brSessions||0,
+      impressions:ppc.impressions||0,clicks:ppc.clicks||0,spend:ppc.spend||0,
+      ppcSales:ppc.sales||0,orders:ppc.orders||0,
+    };
+    row.sales=row.ppcSales;
+    row.organicSales=Math.max(0,row.brSales-row.ppcSales);
+    addCalc(row);
+    row.tacos=div(row.spend,row.brSales);
+    return row;
+  });
+  // MOM delta
+  const byM=Object.fromEntries(rows.map(r=>[r.month,r]));
+  for(const r of rows){
+    const p=byM[prevMonth(r.month)]||{};
+    r.momBrSales=div(r.brSales-(p.brSales||0),p.brSales||0);
+    r.momSpend  =div(r.spend  -(p.spend  ||0),p.spend  ||0);
+    r.momAcos   =div(r.acos   -(p.acos   ||0),p.acos   ||0);
+  }
+  return rows;
+}
+
+function buildAsins(ppcRows){
+  const brRows=S.raw.asin.rows;
+  const ppcByAsin=aggBy(ppcRows.filter(r=>r.asin),r=>r.asin,['asin','campaign','adType']);
+  const ppcMap=Object.fromEntries(ppcByAsin.map(r=>[r.key,r]));
+  const totalSales=brRows.reduce((s,r)=>s+parseNum(getField(r,'sales')||r['Ordered Product Sales']||0),0);
+  return brRows.map(row=>{
+    const asin=clean(getField(row,'childAsin')||row['(Child) ASIN']||getField(row,'asin')||'');
+    const parent=clean(getField(row,'parentAsin')||row['(Parent) ASIN']||'');
+    const title=clean(getField(row,'title')||row['Title']||'');
+    const brSales=parseNum(getField(row,'sales')||row['Ordered Product Sales']||0);
+    const sessions=parseNum(getField(row,'sessions')||row['Sessions - Total']||0);
+    const units=parseNum(getField(row,'units')||row['Units Ordered']||0);
+    const buyBox=parsePct(getField(row,'buyBox')||row['Featured Offer (Buy Box) Percentage']||0);
+    const convRate=parsePct(getField(row,'unitSession')||row['Unit Session Percentage']||0);
+    const ad=ppcMap[asin]||{};
+    return {
+      asin,parent,title,brSales,sessions,units,buyBox,convRate,
+      ppcSales:ad.sales||0,
+      organicSales:Math.max(0,brSales-(ad.sales||0)),
+      spend:ad.spend||0,
+      orders:ad.orders||0,
+      aov:div(brSales,units||1),
+      ppcPct:div(ad.sales||0,brSales),
+      salesShare:div(brSales,totalSales),
+      acos:div(ad.spend||0,ad.sales||0),
+      tacos:div(ad.spend||0,brSales),
+    };
+  }).sort((a,b)=>b.brSales-a.brSales);
+}
+
+/* ============================================================
+   FILE PARSING ENTRY POINTS
+============================================================ */
+async function parseFile(kind, file){
+  setMeta(kind,'⏳ Parsing…');
+  try {
+    if(kind==='monthly'||kind==='asin'){
+      const text=await file.text();
+      const cur=detectCurrency(text); if(cur) S.currency=cur;
+      const matrix=parseCSV(text);
+      const {rows}=matrixToObjects(matrix);
+      S.raw[kind]={rows:rows.map(canonRow),warnings:[]};
+      setMeta(kind,`✅ <b>${esc(file.name)}</b> — ${rows.length} rows`, true);
+    } else if(kind==='xlsx'){
+      const wb=await parseXlsx(file);
+      S.raw.xlsx={sheets:wb.sheets,sheetNames:wb.sheetNames,warnings:wb.warnings};
+      setMeta(kind,`✅ <b>${esc(file.name)}</b><br>Sheets: ${wb.sheetNames.map(n=>'<span class="badge badge-blue">'+esc(n)+'</span>').join(' ')}`, true);
+    } else if(kind==='json'){
+      const text=await file.text();
+      const cur=detectCurrency(text); if(cur) S.currency=cur;
+      const ex=extractJson(text);
+      S.raw.json={campaignRows:ex.campaignRows,monthlyRows:ex.monthlyRows,warnings:[]};
+      setMeta(kind,`✅ <b>${esc(file.name)}</b><br>Campaign rows: ${ex.campaignRows.length} | Monthly rows: ${ex.monthlyRows.length}`, true);
+    }
+    updateImportStatus();
+  } catch(e){
+    setMeta(kind,`❌ Error: ${esc(e.message)}`);
+    console.error(kind,e);
+  }
+}
+
+function setMeta(kind, html, ok=false){
+  const el=$('#meta-'+kind);
+  if(el){ el.innerHTML=html; el.className='uz-meta'+(ok?' ok':''); }
+}
+
+function bindUploadZone(kind){
+  const zone=$('#drop-'+kind);
+  const input=$('#file-'+kind);
+  if(!zone||!input) return;
+  input.onchange=()=>{ if(input.files[0]) parseFile(kind,input.files[0]); };
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag')});
+  zone.addEventListener('dragleave',()=>zone.classList.remove('drag'));
+  zone.addEventListener('drop',e=>{
+    e.preventDefault();zone.classList.remove('drag');
+    const f=e.dataTransfer.files[0]; if(f) parseFile(kind,f);
+  });
+}
+
+/* ============================================================
+   APPLY FILTERS
+============================================================ */
+function applyFilters(rows){
+  const {search,adType,acos,waste}=S.filters;
+  return (rows||[]).filter(r=>{
+    if(search&&!Object.values(r).join(' ').toLowerCase().includes(search)) return false;
+    if(adType&&r.adType!==adType) return false;
+    if(acos&&acosStatus(r.acos)!==acos) return false;
+    if(waste&&r.wasteType!==waste) return false;
+    return true;
+  });
+}
+
+/* ============================================================
+   HEADER / SHELL
+============================================================ */
+function setHeader(title, sub, actions=''){
+  $('#page-header').innerHTML=`
+    <div class="page-header">
+      <div class="page-title">${title}</div>
+      ${sub?`<div class="page-sub">${sub}</div>`:''}
+      ${actions?`<div class="page-actions">${actions}</div>`:''}
+    </div>`;
+}
+
+function showFilterBar(visible){
+  $('#filterbar').style.display=visible?'flex':'none';
+}
+
+function initNavListeners(){
+  document.querySelectorAll('.nav-item[data-tab]').forEach(el=>{
+    el.addEventListener('click',()=>navigate(el.dataset.tab));
+  });
+}
+
+function navigate(tab){
+  S.tab=tab;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab));
+  if(!S.P.ppcRows&&tab!=='Import') buildProcessed();
+  render();
+}
+
+/* ============================================================
+   CHART HELPERS (Chart.js)
+============================================================ */
+const defaultChartOpts={
+  responsive:true,
+  maintainAspectRatio:false,
+  plugins:{
+    legend:{labels:{color:'#6496b4',font:{family:'Plus Jakarta Sans',size:12}}},
+    tooltip:{backgroundColor:'#fff',titleColor:'#2c3e50',bodyColor:'#6496b4',borderColor:'#c8dceb',borderWidth:1}
+  },
+  scales:{
+    x:{ticks:{color:'#6496b4'},grid:{color:'#f0f0f0'}},
+    y:{ticks:{color:'#6496b4'},grid:{color:'#f0f0f0'}}
+  }
+};
+
+function mkChart(id, type, labels, datasets, opts={}){
+  const old=S.charts[id];
+  if(old) old.destroy();
+  const canvas=$('#'+id);
+  if(!canvas) return;
+  S.charts[id]=new Chart(canvas,{
+    type,
+    data:{labels,datasets},
+    options:{...defaultChartOpts,...opts}
+  });
+}
+
+function barChart(id, labels, data1, data2, label1='Spend', label2='Sales'){
+  mkChart(id,'bar',labels,[
+    {label:label1,data:data1,backgroundColor:CHART_COLORS[0],borderRadius:6},
+    {label:label2,data:data2,backgroundColor:CHART_COLORS[1],borderRadius:6}
+  ]);
+}
+
+function lineChart(id, labels, datasets){
+  mkChart(id,'line',labels,datasets.map((ds,i)=>({
+    label:ds.label,data:ds.data,
+    borderColor:CHART_COLORS[i],
+    backgroundColor:CHART_COLORS[i]+'25',
+    tension:0.4,fill:true,pointRadius:3
+  })));
+}
+
+/* ============================================================
+   TABLE COMPONENT
+============================================================ */
+function mkTable(containerId, rows, cols, opts={}){
+  const container=$('#'+containerId);
+  if(!container) return;
+  if(!S.tables[containerId]) S.tables[containerId]={sort:cols[0]?.key||'spend',dir:-1,page:1,q:''};
+  const st=S.tables[containerId];
+
+  // Search
+  let filtered=(rows||[]).filter(r=>!st.q||Object.values(r).join(' ').toLowerCase().includes(st.q));
+
+  // Sort
+  filtered=[...filtered].sort((a,b)=>{
+    const av=a[st.sort],bv=b[st.sort];
+    const an=parseNum(av),bn=parseNum(bv);
+    if(Number.isFinite(an)&&Number.isFinite(bn)) return (an-bn)*st.dir;
+    return String(av||'').localeCompare(String(bv||''))*st.dir;
+  });
+
+  const perPage=opts.perPage||60;
+  const pages=Math.max(1,Math.ceil(filtered.length/perPage));
+  st.page=Math.min(st.page,pages);
+  const pageRows=filtered.slice((st.page-1)*perPage,st.page*perPage);
+
+  const visCol=cols;
+
+  container.innerHTML=`
+    <div class="table-tools">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input class="tbl-q" placeholder="Search table…" value="${esc(st.q)}" style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:12px;width:200px"/>
+        <button class="btn-ghost btn-sm tbl-export">Export CSV</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="color:var(--text-secondary);font-size:12px">${filtered.length} rows</span>
+        <button class="btn-ghost btn-sm tbl-prev">‹ Prev</button>
+        <span style="font-size:12px">${st.page}/${pages}</span>
+        <button class="btn-ghost btn-sm tbl-next">Next ›</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          ${visCol.map(c=>`<th data-key="${esc(c.key)}">${esc(c.label)}${st.sort===c.key?(st.dir>0?' ▲':' ▼'):''}</th>`).join('')}
+        </tr></thead>
+        <tbody>
+          ${pageRows.length?pageRows.map(row=>`<tr>${visCol.map(c=>{
+            const v=row[c.key];
+            let cls=c.cls||'';
+            let display=c.fmt?c.fmt(v,row):fmtAny(v);
+            if(c.key==='acos'||c.key==='tacos') cls+=' '+acosClass(v);
+            if(c.key==='asin'){
+              display=`<a href="https://www.amazon.com/dp/${esc(v)}" target="_blank"><img class="asin-thumb" src="https://images-na.ssl-images-amazon.com/images/P/${esc(v)}.01._THUMBZZZ_.jpg" onerror="this.style.display='none'" alt="${esc(v)}"/></a> ${esc(v)}`;
+              return `<td class="${cls}" style="white-space:nowrap">${display}</td>`;
+            }
+            return `<td class="${cls}">${esc(display)}</td>`;
+          }).join('')}</tr>`).join('')
+          :`<tr><td colspan="${visCol.length}" class="td-empty">No rows to display. Upload data or adjust filters.</td></tr>`}
+        </tbody>
+      </table>
+    </div>`;
+
+  container.querySelector('.tbl-q').oninput=e=>{st.q=e.target.value.toLowerCase();st.page=1;mkTable(containerId,rows,cols,opts)};
+  container.querySelector('.tbl-prev').onclick=()=>{st.page=Math.max(1,st.page-1);mkTable(containerId,rows,cols,opts)};
+  container.querySelector('.tbl-next').onclick=()=>{st.page=Math.min(pages,st.page+1);mkTable(containerId,rows,cols,opts)};
+  container.querySelector('.tbl-export').onclick=()=>exportCSV(containerId+'.csv',filtered,visCol);
+  container.querySelectorAll('th[data-key]').forEach(th=>{
+    th.onclick=()=>{
+      const k=th.dataset.key;
+      st.sort===k?st.dir*=-1:(st.sort=k,st.dir=-1);
+      mkTable(containerId,rows,cols,opts);
+    };
+  });
+}
+
+/* ============================================================
+   COLUMN DEFINITIONS
+============================================================ */
+const C={
+  t:(k,l)=>({key:k,label:l,fmt:v=>fmtAny(v)}),
+  n:(k,l)=>({key:k,label:l,cls:'num',fmt:v=>fmtN(v)}),
+  m:(k,l)=>({key:k,label:l,cls:'num',fmt:v=>fmtM(v)}),
+  p:(k,l)=>({key:k,label:l,cls:'num',fmt:v=>fmtPct(v)}),
+  r:(k,l)=>({key:k,label:l,cls:'num',fmt:v=>fmtR(v)}),
+};
+
+const COLS={
+  campaign:[
+    C.t('campaign','Campaign'),C.t('adType','Ad Type'),C.t('targetingType','Targeting'),C.t('biddingStrat','Bidding Strategy'),C.t('state','State'),
+    C.m('dailyBudget','Daily Budget'),C.n('impressions','Impr'),C.n('clicks','Clicks'),C.p('ctr','CTR'),
+    C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('cvr','CVR'),
+    C.p('acos','ACOS'),C.r('roas','ROAS'),C.m('cpc','CPC')
+  ],
+  keyword:[
+    C.t('keyword','Keyword'),C.t('matchType','Match'),C.t('adGroup','Ad Group'),C.t('campaign','Campaign'),
+    C.m('bid','Bid'),C.t('state','State'),C.n('impressions','Impr'),C.n('clicks','Clicks'),
+    C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('cvr','CVR'),C.p('acos','ACOS'),C.r('roas','ROAS')
+  ],
+  productTarget:[
+    C.t('targetExpr','Target Expr'),C.t('resolvedTarget','Resolved'),C.t('adGroup','Ad Group'),C.t('campaign','Campaign'),
+    C.m('bid','Bid'),C.n('impressions','Impr'),C.n('clicks','Clicks'),
+    C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('acos','ACOS'),C.r('roas','ROAS')
+  ],
+  sb:[
+    C.t('campaign','Campaign'),C.t('adName','Creative'),C.t('creativeAsins','ASINs'),C.t('headline','Headline'),C.t('landingPage','Landing Page'),C.t('state','State'),
+    C.n('impressions','Impr'),C.n('clicks','Clicks'),C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('acos','ACOS'),C.r('roas','ROAS')
+  ],
+  sd:[
+    C.t('campaign','Campaign'),C.t('tactic','Tactic'),C.t('targetExpr','Target'),C.t('resolvedTarget','Resolved'),C.t('state','State'),
+    C.n('impressions','Impr'),C.n('clicks','Clicks'),C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('acos','ACOS'),C.r('roas','ROAS')
+  ],
+  monthly:[
+    C.t('month','Month'),C.m('brSales','BR Sales'),C.p('momBrSales','MOM'),C.n('brUnits','Units'),C.n('brSessions','Sessions'),
+    C.n('impressions','PPC Impr'),C.n('clicks','Clicks'),C.m('spend','PPC Spend'),C.p('momSpend','MOM Spend'),
+    C.m('ppcSales','PPC Sales'),C.n('orders','Orders'),C.p('cvr','CVR'),
+    C.p('acos','ACOS'),C.r('roas','ROAS'),C.m('cpc','CPC'),C.p('tacos','TACOS'),C.m('organicSales','Organic Est.')
+  ],
+  asin:[
+    C.t('asin','ASIN'),C.t('parent','Parent'),C.t('title','Title'),
+    C.m('brSales','BR Sales'),C.m('ppcSales','PPC Sales'),C.m('organicSales','Organic Est'),
+    C.p('ppcPct','PPC %'),C.n('sessions','Sessions'),C.n('units','Units'),C.p('convRate','CVR'),
+    C.p('buyBox','Buy Box'),C.m('aov','AOV'),C.m('spend','Spend'),C.p('acos','ACOS'),C.p('tacos','TACOS')
+  ],
+  search:[
+    C.t('searchTerm','Search Term'),C.t('campaign','Campaign'),C.t('adGroup','Ad Group'),
+    C.t('targetTheme','Theme'),C.t('keyword','Keyword'),C.t('matchType','Match'),
+    C.t('targetExpr','Product Target'),C.n('impressions','Impr'),C.n('clicks','Clicks'),
+    C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('cvr','CVR'),
+    C.p('acos','ACOS'),C.r('roas','ROAS'),C.t('wasteType','Waste'),C.t('signal','Signal')
+  ],
+  waste:[
+    C.t('wasteType','Waste Type'),C.t('campaign','Campaign'),C.t('targetTheme','Theme'),
+    C.t('searchTerm','Search Term'),C.t('targetExpr','Target'),C.n('clicks','Clicks'),
+    C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('acos','ACOS'),C.t('signal','Recommended Action')
+  ],
+};
+
+/* ============================================================
+   KPI ROW
+============================================================ */
+function kpiRow(items){
+  return `<div class="kpi-grid">${items.map((it,i)=>`
+    <div class="kpi ${it.cls||''}">
+      <div class="kpi-label">${esc(it.label)}</div>
+      <div class="kpi-value">${it.value}</div>
+      ${it.sub?`<div class="kpi-delta">${it.sub}</div>`:''}
+    </div>`).join('')}</div>`;
+}
+
+/* ============================================================
+   RENDER VIEWS
+============================================================ */
+function render(){
+  const views=$('#views');
+  views.innerHTML='';
+  showFilterBar(VIEWS_WITH_FILTERS.has(S.tab));
+
+  switch(S.tab){
+    case 'Import':      renderImport(); break;
+    case 'Overview':    renderOverview(); break;
+    case 'Monthly':     renderMonthly(); break;
+    case 'ASINs':       renderAsins(); break;
+    case 'SP':          renderSP(); break;
+    case 'SB':          renderSB(); break;
+    case 'SD':          renderSD(); break;
+    case 'Placements':  renderPlacements(); break;
+    case 'SearchTerms': renderSearchTerms(); break;
+    case 'Targets':     renderTargets(); break;
+    case 'Waste':       renderWaste(); break;
+  }
+}
+
+/* ---- IMPORT ---- */
+function updateImportStatus(){
+  const matched=matchSheets(S.raw.xlsx.sheetNames);
+  const sheetStatus=Object.entries(SHEET_TARGETS).map(([label])=>{
+    const found=!!matched[label];
+    return `<span class="import-chip ${found?'ic-ready':'ic-miss'}">${found?'✓':'✗'} ${esc(label)}</span>`;
+  }).join('');
+
+  const canGo=S.raw.xlsx.sheetNames.length>0||S.raw.json.campaignRows.length>0||S.raw.monthly.rows.length>0;
+  $('#import-status').innerHTML=`
+    <div class="alert alert-info"><b>Detected currency:</b> ${esc(S.currency)}</div>
+    <div style="margin:10px 0"><b>Bulk Ops Sheets:</b><br><div style="margin-top:6px">${sheetStatus}</div></div>
+    <div style="margin-top:12px">
+      <span class="import-chip ${S.raw.monthly.rows.length?'ic-ready':'ic-miss'}">${S.raw.monthly.rows.length?'✓':'✗'} Monthly CSV (${S.raw.monthly.rows.length} rows)</span>
+      <span class="import-chip ${S.raw.asin.rows.length?'ic-ready':'ic-miss'}">${S.raw.asin.rows.length?'✓':'✗'} ASIN CSV (${S.raw.asin.rows.length} rows)</span>
+      <span class="import-chip ${S.raw.json.campaignRows.length?'ic-ready':'ic-miss'}">${S.raw.json.campaignRows.length?'✓':'✗'} JSON (${S.raw.json.campaignRows.length} campaign rows)</span>
+    </div>
+    ${canGo?`<div style="margin-top:16px"><button class="btn" id="buildBtn">Build Dashboard →</button></div>`:
+             `<div class="alert alert-warn" style="margin-top:12px">Upload at least one file to build the dashboard.</div>`}
+    ${S.raw.xlsx.warnings.map(w=>`<div class="alert alert-warn">${esc(w)}</div>`).join('')}
+  `;
+  if($('#buildBtn')) $('#buildBtn').onclick=()=>{ S.P={}; buildProcessed(); navigate('Overview'); };
+}
+
+function renderImport(){
+  setHeader('Import Data','Upload your Amazon report files — all processing happens locally in this browser');
+  showFilterBar(false);
+  const html=`
+    <div class="alert alert-info" style="margin-bottom:20px">
+      🔒 <b>Privacy first:</b> No files are uploaded to any server. All data is parsed entirely in your browser.
+    </div>
+    <div class="grid g2" style="margin-bottom:20px">
+      <div id="drop-xlsx" class="upload-zone">
+        <div class="uz-icon">📊</div>
+        <h4>Bulk PPC Performance XLSX</h4>
+        <p>Amazon Ads Bulk Operations workbook (SP, SB, SD + search term sheets)</p>
+        <label class="filebtn" for="file-xlsx">Browse file</label>
+        <input type="file" id="file-xlsx" accept=".xlsx"/>
+        <div class="uz-meta" id="meta-xlsx">No file selected.</div>
+      </div>
+      <div id="drop-json" class="upload-zone">
+        <div class="uz-icon">🔗</div>
+        <h4>Amazon Ads JSON</h4>
+        <p>Campaign-level Ads API JSON (e.g. report.data format) or paste below</p>
+        <label class="filebtn" for="file-json">Browse file</label>
+        <input type="file" id="file-json" accept=".json,.txt"/>
+        <textarea id="jsonPaste" placeholder="Or paste JSON here (report.data format)…"></textarea>
+        <button class="btn-ghost btn-sm" id="parseJsonBtn" style="margin-top:6px">Parse Pasted JSON</button>
+        <div class="uz-meta" id="meta-json">No file selected.</div>
+      </div>
+      <div id="drop-monthly" class="upload-zone">
+        <div class="uz-icon">📅</div>
+        <h4>Monthly BR Performance CSV</h4>
+        <p>Account-level Business Report monthly export (Date, Sales, Units, Sessions)</p>
+        <label class="filebtn" for="file-monthly">Browse file</label>
+        <input type="file" id="file-monthly" accept=".csv,.txt"/>
+        <div class="uz-meta" id="meta-monthly">No file selected.</div>
+      </div>
+      <div id="drop-asin" class="upload-zone">
+        <div class="uz-icon">📦</div>
+        <h4>ASIN Performance CSV</h4>
+        <p>Child ASIN Business Report (Parent ASIN, Child ASIN, Sessions, Units, Sales)</p>
+        <label class="filebtn" for="file-asin">Browse file</label>
+        <input type="file" id="file-asin" accept=".csv,.txt"/>
+        <div class="uz-meta" id="meta-asin">No file selected.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div id="import-status"><div class="alert alert-warn">No files uploaded yet.</div></div>
+      <div style="margin-top:16px;display:flex;gap:8px">
+        <button class="btn-danger btn-sm" id="clearBtn">Clear All Data</button>
+        <button class="btn-ghost btn-sm" id="exportRawBtn">Export Processed JSON</button>
+      </div>
+    </div>
+  `;
+  $('#views').innerHTML=html;
+  ['xlsx','json','monthly','asin'].forEach(bindUploadZone);
+
+  $('#parseJsonBtn').onclick=()=>{
+    const text=($('#jsonPaste').value||'').trim();
+    if(!text){ setMeta('json','No JSON pasted.'); return; }
+    try {
+      const ex=extractJson(text);
+      S.raw.json={campaignRows:ex.campaignRows,monthlyRows:ex.monthlyRows,warnings:[]};
+      setMeta('json',`✅ Pasted JSON — ${ex.campaignRows.length} campaign rows`,true);
+      updateImportStatus();
+    } catch(e){ setMeta('json','❌ Error: '+esc(e.message)); }
+  };
+
+  $('#clearBtn').onclick=()=>{
+    S.raw={monthly:{rows:[],warnings:[]},asin:{rows:[],warnings:[]},xlsx:{sheets:{},sheetNames:[],warnings:[]},json:{campaignRows:[],monthlyRows:[],warnings:[]}};
+    S.P={};S.filters={search:'',adType:'',acos:'',waste:''};S.currency='$';
+    navigate('Import');
+  };
+
+  $('#exportRawBtn').onclick=()=>{
+    if(!S.P.ppcRows) buildProcessed();
+    const blob=new Blob([JSON.stringify(S.P,null,2)],{type:'application/json'});
+    const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:'ppc-processed.json'});
+    a.click();
+  };
+
+  updateImportStatus();
+}
+
+/* ---- OVERVIEW ---- */
+function renderOverview(){
+  setHeader('Overview','Aggregate PPC performance across all ad types');
+  const rows=applyFilters(S.P.ppcRows||[]);
+  const T=totalOf(rows);
+  const byType=aggBy(rows,r=>r.adType||'Unknown',['adType']);
+  const totalBr=(S.P.asins||[]).reduce((s,r)=>s+r.brSales,0)||(S.P.monthly||[]).reduce((s,r)=>s+r.brSales,0);
+  const tacos=div(T.spend,totalBr);
+
+  $('#views').innerHTML=`
+    ${kpiRow([
+      {label:'PPC Spend',value:fmtM(T.spend)},
+      {label:'PPC Sales',value:fmtM(T.sales)},
+      {label:'Orders',value:fmtN(T.orders)},
+      {label:'ACOS',value:fmtPct(T.acos),cls:T.acos>0?'kpi '+(acosStatus(T.acos)==='Good'?'status-good':acosStatus(T.acos)==='Watch'?'status-watch':'status-high'):''},
+      {label:'ROAS',value:fmtR(T.roas)},
+      {label:'CTR',value:fmtPct(T.ctr)},
+      {label:'CPC',value:fmtM(T.cpc)},
+      {label:'TACOS',value:fmtPct(tacos),sub:totalBr?'vs '+fmtM(totalBr)+' BR Sales':'No BR data',cls:tacos>0?'kpi '+(acosStatus(tacos)==='Good'?'status-good':acosStatus(tacos)==='Watch'?'status-watch':'status-high'):''},
+    ])}
+    <div class="grid g2" style="margin-bottom:20px">
+      <div class="card"><h3>Spend vs Sales by Ad Type</h3><div class="chart-container"><canvas id="chartSpendSales"></canvas></div></div>
+      <div class="card"><h3>Campaign ACOS Distribution</h3><div class="chart-container"><canvas id="chartAcos"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-bottom:20px"><h3>Ad Type Summary</h3><div id="tbl-adtype"></div></div>
+    <div class="card"><h3>Campaign Summary (Top by Spend)</h3><div id="tbl-campaigns"></div></div>
+  `;
+
+  const types=byType.map(r=>r.adType||r.key);
+  barChart('chartSpendSales',types,byType.map(r=>r.spend),byType.map(r=>r.sales));
+
+  // ACOS distribution
+  const good=(S.P.campaignSummary||[]).filter(r=>acosStatus(r.acos)==='Good').length;
+  const watch=(S.P.campaignSummary||[]).filter(r=>acosStatus(r.acos)==='Watch').length;
+  const high=(S.P.campaignSummary||[]).filter(r=>acosStatus(r.acos)==='High').length;
+  mkChart('chartAcos','doughnut',['Good ≤30%','Watch 31-60%','High >60%'],[{data:[good,watch,high],backgroundColor:['#BEE3DB','#FFF3B0','#F7D6E0'],borderWidth:1}],{cutout:'65%',plugins:{legend:{labels:{color:'#6496b4'}}}});
+
+  mkTable('tbl-adtype',byType,[C.t('adType','Ad Type'),C.n('impressions','Impr'),C.n('clicks','Clicks'),C.p('ctr','CTR'),C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('cvr','CVR'),C.p('acos','ACOS'),C.r('roas','ROAS'),C.m('cpc','CPC')]);
+  mkTable('tbl-campaigns',applyFilters(S.P.campaignSummary||[]),COLS.campaign);
+}
+
+/* ---- MONTHLY ---- */
+function renderMonthly(){
+  setHeader('Monthly Performance','BR and PPC trends month over month');
+  const rows=S.P.monthly||[];
+  $('#views').innerHTML=`
+    <div class="grid g2" style="margin-bottom:20px">
+      <div class="card"><h3>Sales Trend</h3><div class="chart-container"><canvas id="chartMoSales"></canvas></div></div>
+      <div class="card"><h3>ACOS &amp; Spend Trend</h3><div class="chart-container"><canvas id="chartMoAcos"></canvas></div></div>
+    </div>
+    <div class="card"><h3>Monthly Data</h3><div id="tbl-monthly"></div></div>
+  `;
+  const labels=rows.map(r=>r.month);
+  lineChart('chartMoSales',labels,[
+    {label:'BR Sales',data:rows.map(r=>r.brSales)},
+    {label:'PPC Sales',data:rows.map(r=>r.ppcSales)},
+    {label:'Organic Est.',data:rows.map(r=>r.organicSales)}
+  ]);
+  lineChart('chartMoAcos',labels,[
+    {label:'PPC Spend',data:rows.map(r=>r.spend)},
+    {label:'ACOS',data:rows.map(r=>r.acos*1000)} // scale for visibility
+  ]);
+  mkTable('tbl-monthly',rows,COLS.monthly);
+}
+
+/* ---- ASINs ---- */
+function renderAsins(){
+  setHeader('ASIN Performance','Business Report ASIN-level metrics with PPC overlay');
+  const rows=applyFilters(S.P.asins||[]);
+  const totalBr=rows.reduce((s,r)=>s+r.brSales,0);
+  const totalSpend=rows.reduce((s,r)=>s+r.spend,0);
+  $('#views').innerHTML=`
+    ${kpiRow([
+      {label:'BR Total Sales',value:fmtM(totalBr)},
+      {label:'PPC Spend',value:fmtM(totalSpend)},
+      {label:'PPC Sales',value:fmtM(rows.reduce((s,r)=>s+r.ppcSales,0))},
+      {label:'TACOS',value:fmtPct(div(totalSpend,totalBr)),cls:totalSpend?'kpi status-watch':''},
+    ])}
+    <div class="card"><h3>ASIN Performance</h3><div id="tbl-asins"></div></div>
+  `;
+  mkTable('tbl-asins',rows,COLS.asin);
+}
+
+/* ---- SP ---- */
+function renderSP(){
+  setHeader('Sponsored Products','Campaign, keyword, and product targeting performance');
+  const T=totalOf(applyFilters(S.P.spRows||[]));
+  $('#views').innerHTML=`
+    ${kpiRow([
+      {label:'SP Spend',value:fmtM(T.spend)},
+      {label:'SP Sales',value:fmtM(T.sales)},
+      {label:'SP Orders',value:fmtN(T.orders)},
+      {label:'ACOS',value:fmtPct(T.acos),cls:'kpi '+(T.acos?acosStatus(T.acos)==='Good'?'status-good':acosStatus(T.acos)==='Watch'?'status-watch':'status-high':'')},
+      {label:'ROAS',value:fmtR(T.roas)},
+    ])}
+    <div class="card" style="margin-bottom:16px"><h3>SP Campaigns</h3><div id="tbl-sp-camps"></div></div>
+    <div class="card" style="margin-bottom:16px"><h3>Keyword Performance</h3><div id="tbl-sp-kw"></div></div>
+    <div class="card"><h3>Product Targeting Performance</h3><div id="tbl-sp-pt"></div></div>
+  `;
+  mkTable('tbl-sp-camps',applyFilters(S.P.spCampaigns||[]),COLS.campaign);
+  mkTable('tbl-sp-kw',applyFilters(S.P.spKeywords||[]),COLS.keyword);
+  mkTable('tbl-sp-pt',applyFilters(S.P.spProducts||[]),COLS.productTarget);
+}
+
+/* ---- SB ---- */
+function renderSB(){
+  setHeader('Sponsored Brands','Creative and campaign performance');
+  const T=totalOf(applyFilters(S.P.sbRows||[]));
+  $('#views').innerHTML=`
+    ${kpiRow([{label:'SB Spend',value:fmtM(T.spend)},{label:'SB Sales',value:fmtM(T.sales)},{label:'ACOS',value:fmtPct(T.acos)},{label:'ROAS',value:fmtR(T.roas)}])}
+    <div class="card"><h3>SB Campaigns &amp; Creatives</h3><div id="tbl-sb"></div></div>
+  `;
+  mkTable('tbl-sb',applyFilters(S.P.sbCampaigns||[]),COLS.sb);
+}
+
+/* ---- SD ---- */
+function renderSD(){
+  setHeader('Sponsored Display','Audience and tactic performance');
+  const T=totalOf(applyFilters(S.P.sdRows||[]));
+  $('#views').innerHTML=`
+    ${kpiRow([{label:'SD Spend',value:fmtM(T.spend)},{label:'SD Sales',value:fmtM(T.sales)},{label:'ACOS',value:fmtPct(T.acos)},{label:'ROAS',value:fmtR(T.roas)}])}
+    <div class="card"><h3>SD Campaigns</h3><div id="tbl-sd"></div></div>
+  `;
+  mkTable('tbl-sd',applyFilters(S.P.sdCampaigns||[]),COLS.sd);
+}
+
+/* ---- PLACEMENTS ---- */
+function renderPlacements(){
+  setHeader('Placements','Placement modifier analysis from SP and SD');
+  const rows=applyFilters(S.P.ppcRows||[]).filter(r=>r.placement||(r.targetExpr&&r.targetExpr.includes('placement')));
+  const byPlacement=aggBy(rows,r=>r.placement||r.targetExpr||'Other',['placement','adType','campaign']).sort((a,b)=>b.spend-a.spend);
+  $('#views').innerHTML=`<div class="card"><h3>Placement Performance</h3><div id="tbl-place"></div></div>`;
+  mkTable('tbl-place',byPlacement,[C.t('key','Placement'),C.t('adType','Ad Type'),C.n('impressions','Impr'),C.n('clicks','Clicks'),C.p('ctr','CTR'),C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('acos','ACOS'),C.r('roas','ROAS')]);
+}
+
+/* ---- SEARCH TERMS ---- */
+function renderSearchTerms(){
+  setHeader('Search Terms','Customer search terms from SP and SB reports');
+  const rows=applyFilters(S.P.searchRows||[]);
+  const harvest=rows.filter(r=>r.orders>3||(r.clicks>10&&r.orders>0&&r.acos<0.60));
+  $('#views').innerHTML=`
+    ${kpiRow([
+      {label:'Total Search Terms',value:fmtN(rows.length)},
+      {label:'Harvest Candidates',value:fmtN(harvest.length),cls:'kpi status-good'},
+      {label:'Wasted Terms',value:fmtN(rows.filter(r=>r.wasteType==='True Wasted').length),cls:'kpi status-high'},
+      {label:'STR Spend',value:fmtM(rows.reduce((s,r)=>s+r.spend,0))},
+    ])}
+    <div class="card" style="margin-bottom:16px"><h3>🌱 Harvest Candidates</h3><div id="tbl-harvest"></div></div>
+    <div class="card"><h3>All Search Terms</h3><div id="tbl-all-str"></div></div>
+  `;
+  mkTable('tbl-harvest',harvest,COLS.search);
+  mkTable('tbl-all-str',rows,COLS.search);
+}
+
+/* ---- TARGETS & SIGNALS ---- */
+function renderTargets(){
+  setHeader('Targets &amp; Signals','Keyword and product targeting with action signals');
+  const rows=applyFilters([...S.P.spKeywords||[],...S.P.spProducts||[]].map(r=>({...r,signal:signalFor(r),targetTheme:targetTheme(r)})));
+  $('#views').innerHTML=`<div class="card"><h3>Targets &amp; Signals</h3><div id="tbl-targets"></div></div>`;
+  mkTable('tbl-targets',rows,[
+    C.t('keyword','Keyword'),C.t('targetExpr','Target Expr'),C.t('matchType','Match'),
+    C.t('adGroup','Ad Group'),C.t('campaign','Campaign'),C.m('bid','Bid'),C.t('state','State'),
+    C.n('impressions','Impr'),C.n('clicks','Clicks'),C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),
+    C.p('acos','ACOS'),C.r('roas','ROAS'),C.t('signal','Signal')
+  ]);
+}
+
+/* ---- WASTED SPEND ---- */
+function renderWaste(){
+  setHeader('Wasted Spend','Flagged terms and campaigns by waste category');
+  const rows=applyFilters(S.P.waste?.rows||[]);
+  const flaggedSpend=rows.reduce((s,r)=>s+r.spend,0);
+  const get=type=>(S.P.waste?.summary||[]).find(r=>r.wasteType===type)||{};
+  $('#views').innerHTML=`
+    ${kpiRow([
+      {label:'Total Flagged Spend',value:fmtM(flaggedSpend),cls:'kpi status-high'},
+      {label:'True Wasted',value:fmtM((get('True Wasted')).spend||0),cls:'kpi status-high'},
+      {label:'ACOS >100%',value:fmtM((get('ACOS >100%')).spend||0),cls:'kpi status-watch'},
+      {label:'Micro / Concern',value:fmtM(((get('Micro Spend')).spend||0)+((get('Concern')).spend||0))},
+    ])}
+    <div class="card" style="margin-bottom:16px"><h3>Waste Summary by Type</h3><div id="tbl-waste-sum"></div></div>
+    <div class="card"><h3>All Flagged Rows</h3><div id="tbl-waste-rows"></div></div>
+  `;
+  mkTable('tbl-waste-sum',S.P.waste?.summary||[],[C.t('wasteType','Waste Type'),C.n('clicks','Clicks'),C.m('spend','Spend'),C.m('sales','Sales'),C.n('orders','Orders'),C.p('acos','ACOS')]);
+  mkTable('tbl-waste-rows',rows,COLS.waste);
+}
+
+/* ============================================================
+   EXPORT CSV
+============================================================ */
+function exportCSV(filename, rows, cols){
+  const csv=[cols.map(c=>'"'+esc(c.label)+'"').join(',')]
+    .concat(rows.map(r=>cols.map(c=>{const v=c.fmt?c.fmt(r[c.key],r):fmtAny(r[c.key]);return '"'+String(v||'').replace(/"/g,'""')+'"';}).join(',')))
+    .join('\n');
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:filename});
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+/* ============================================================
+   FILTER BAR BINDINGS
+============================================================ */
+function bindFilters(){
+  const update=()=>{
+    S.filters={
+      search:($('#fSearch')?.value||'').trim().toLowerCase(),
+      adType:$('#fAdType')?.value||'',
+      acos:$('#fAcos')?.value||'',
+      waste:$('#fWaste')?.value||'',
+    };
+    render();
+  };
+  ['fSearch','fAdType','fAcos','fWaste'].forEach(id=>{ const el=$('#'+id); if(el) el.oninput=update; });
+  const cb=$('#clearFiltersBtn');
+  if(cb) cb.onclick=()=>{
+    ['fSearch','fAdType','fAcos','fWaste'].forEach(id=>{const el=$('#'+id);if(el) el.value='';});
+    S.filters={search:'',adType:'',acos:'',waste:''};
+    render();
+  };
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+initNavListeners();
+bindFilters();
+navigate('Import');
+</script>
+</body>
+</html>
